@@ -39,31 +39,34 @@ export default function LoginModal() {
       <div className="flex items-center gap-2 mb-3">
         <span className="w-8 h-8 rounded-(--r-sm) bg-pc text-on-pc flex items-center justify-center"><ILogin size={16} /></span>
         <span className="text-[15px] font-bold text-on">{mode === "login" ? "登录 HGhub" : "注册 HGhub"}</span>
-        <button onClick={() => setLoginOpen(false)} className="ml-auto w-7 h-7 rounded-full bg-s4 flex items-center justify-center text-mut pressable">
-          <IClose size={13} />
+        <button onClick={() => setLoginOpen(false)} aria-label="关闭登录" className="ml-auto w-9 h-9 rounded-full bg-s4 flex items-center justify-center text-mut pressable">
+          <IClose size={15} />
         </button>
       </div>
 
       <div className="flex bg-s4 rounded-(--r-ctl) p-1 mb-3">
         {([["login", "登录"], ["register", "注册"]] as const).map(([k, l]) => (
           <button key={k} onClick={() => { setMode(k); setErr(""); }}
-            className={`flex-1 h-8 rounded-(--r-ctl) text-[12px] font-semibold pressable ${mode === k ? "bg-primary text-on-primary" : "text-mut"}`}>{l}</button>
+            className={`flex-1 h-10 rounded-(--r-ctl) text-[12.5px] font-semibold pressable ${mode === k ? "bg-primary text-on-primary" : "text-mut"}`}>{l}</button>
         ))}
       </div>
 
       <div className="flex flex-col gap-2.5">
-        <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="账号"
-          className="h-10 px-3.5 rounded-(--r-sm) bg-s4 text-[13px] text-on placeholder-mut outline-none focus:ring-2 focus:ring-[var(--p-primary)]" />
-        <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="密码"
+        <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="账号" aria-label="账号"
+          autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+          className="h-11 px-3.5 rounded-(--r-sm) bg-s4 text-[14px] text-on placeholder-mut outline-none focus:ring-2 focus:ring-[var(--p-primary)]" />
+        <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="密码" aria-label="密码"
+          autoComplete={mode === "login" ? "current-password" : "new-password"}
           onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
-          className="h-10 px-3.5 rounded-(--r-sm) bg-s4 text-[13px] text-on placeholder-mut outline-none focus:ring-2 focus:ring-[var(--p-primary)]" />
+          className="h-11 px-3.5 rounded-(--r-sm) bg-s4 text-[14px] text-on placeholder-mut outline-none focus:ring-2 focus:ring-[var(--p-primary)]" />
         {mode === "register" && (
-          <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="邮箱（可选）"
-            className="h-10 px-3.5 rounded-(--r-sm) bg-s4 text-[13px] text-on placeholder-mut outline-none focus:ring-2 focus:ring-[var(--p-primary)]" />
+          <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="邮箱（可选）" aria-label="邮箱（可选）"
+            type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+            className="h-11 px-3.5 rounded-(--r-sm) bg-s4 text-[14px] text-on placeholder-mut outline-none focus:ring-2 focus:ring-[var(--p-primary)]" />
         )}
-        {err && <div className="text-[11.5px] text-danger">{err}</div>}
+        {err && <div role="alert" className="text-[12px] text-danger">{err}</div>}
         <button onClick={submit} disabled={busy}
-          className="h-10 rounded-(--r-ctl) bg-primary text-on-primary text-[13px] font-bold pressable disabled:opacity-60">
+          className="h-11 rounded-(--r-ctl) bg-primary text-on-primary text-[13.5px] font-bold pressable disabled:opacity-60">
           {busy ? "处理中…" : mode === "login" ? "登录" : "注册并登录"}
         </button>
       </div>

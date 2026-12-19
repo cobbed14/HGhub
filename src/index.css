@@ -253,6 +253,22 @@ input[type="range"].hg-range::-webkit-slider-thumb { -webkit-appearance: none; w
 .plat-macos .win-titlebar.is-native-fs { padding-left: 14px; }
 .plat-android .win-main,
 .plat-ios .win-main { background: var(--p-bg); overflow: hidden; }
+
+/* 首页是沉浸式深色画面：加载失败/空数据时也保持深色，避免浅色主题下
+   白色状态栏图标落在浅背景上，也与始终为深色玻璃的底部导航保持一致。 */
+.dark-scope {
+  color-scheme: dark;
+  background: #1a1a1a;
+  --p-on: #ffffff;
+  --p-mut: #c5c5c5;
+  --p-dim: #8b8b8b;
+  --p-primary: #60cdff;
+  --p-on-primary: #003042;
+  --p-sec: #383838;
+  --p-on-sec: #ffffff;
+  --p-pc: #1f5a78;
+  --p-on-pc: #cdefff;
+}
 .win-page-in { animation: kf-page-in .26s cubic-bezier(.2,0,0,1) both; }
 .win-page-out { animation: kf-page-out .2s ease-in both; }
 

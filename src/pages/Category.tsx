@@ -7,10 +7,8 @@ import { Empty, Img } from "../components/ui";
 import { IBack, IChevR, IGrid, ITrophy } from "../icons";
 
 export const CHANNELS = [
-  { cate: "ai-duanju", name: "AI成人短剧", desc: "高能反转 · 一口气看完" },
-  { cate: "ai-manju", name: "AI成人漫剧", desc: "国创漫剧 · 每周更新" },
-  { cate: "ai-huanlian", name: "AI换脸", desc: "换脸演绎 · 全新剧情" },
-  { cate: "ai-mogai", name: "AI魔改", desc: "魔改名场面 · 脑洞大开" },
+  { cate: "ai-duanju", name: "短剧", desc: "热门短剧 · 持续更新" },
+  { cate: "ai-manju", name: "漫剧", desc: "AI漫剧 · 每周更新" },
 ] as const;
 
 /* ================= 分类总览 ================= */
@@ -96,7 +94,7 @@ export default function Category({ wide, active }: { wide: boolean; active: bool
                   全部<IChevR size={14} />
                 </span>
               </button>
-              <div className="scroll-x flex gap-2.5 px-4 snap-x">
+              <div className="scroll-x flex gap-2.5 px-4 snap-x scroll-pl-4">
                 {list.map((v) => (
                   <RowCard key={v.id} v={v} onOpen={() => push({ kind: "feed", videoIds: list.map((x) => x.id), index: list.findIndex((x) => x.id === v.id), title: c.name })} />
                 ))}
@@ -121,7 +119,7 @@ export default function Category({ wide, active }: { wide: boolean; active: bool
               全部<IChevR size={14} />
             </span>
           </button>
-          <div className="scroll-x flex gap-2.5 px-4 snap-x">
+          <div className="scroll-x flex gap-2.5 px-4 snap-x scroll-pl-4">
             {posts.map((post) => (
               <button key={post.id} onClick={() => push({ kind: "post", id: post.id })}
                 className="w-[104px] shrink-0 text-left snap-start pressable">

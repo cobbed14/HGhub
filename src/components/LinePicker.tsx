@@ -116,8 +116,8 @@ export default function LinePicker({ open, onClose }: { open: boolean; onClose: 
 
       <div className="flex-1 scroll-y px-3 pb-4">
         <div className="flex items-center gap-2 px-1 mt-1 mb-1.5">
-          <span className="text-[10.5px] font-semibold text-dim tracking-wide">固定线路</span>
-          <span className="text-[10px] text-dim">需代理 / 非大陆网络</span>
+          <span className="text-[10.5px] font-semibold text-dim tracking-wide">可用线路</span>
+          <span className="text-[10px] text-dim">自动回退 · 仅游客浏览</span>
           <button onClick={() => probe(fixed, "fixed")} disabled={busyAll || !fixed.length}
             className="ml-auto text-[10.5px] text-primary pressable disabled:opacity-50">
             {probing === "fixed" ? "检测中…" : "全部检测"}
@@ -132,8 +132,8 @@ export default function LinePicker({ open, onClose }: { open: boolean; onClose: 
         </div>
 
         <div className="flex items-center gap-2 px-1 mt-4 mb-1.5">
-          <span className="text-[10.5px] font-semibold text-dim tracking-wide">镜像线路</span>
-          <span className="text-[10px] text-dim">一般可直连 · 仅游客浏览</span>
+          <span className="text-[10.5px] font-semibold text-dim tracking-wide">扩展线路</span>
+          <span className="text-[10px] text-dim">当前由内置线路池提供</span>
           <button onClick={() => { void readMirrors(); }} disabled={loadingMirrors}
             className="ml-auto inline-flex items-center gap-1 text-[10.5px] text-primary pressable disabled:opacity-50">
             <IRefresh size={12} />{loadingMirrors ? "获取中…" : "刷新"}
@@ -148,7 +148,7 @@ export default function LinePicker({ open, onClose }: { open: boolean; onClose: 
             </div>
           )}
           {!loadingMirrors && !mirrorErr && mirrors?.length === 0 && (
-            <div className="px-3.5 py-3 text-[11px] text-mut">地址发布页里没有可用的镜像地址</div>
+            <div className="px-3.5 py-3 text-[11px] text-mut">暂无额外扩展线路，内置节点会自动健康回退。</div>
           )}
           {!loadingMirrors && (mirrors || []).map((it) => (
             <Row key={it.url} item={it} current={state?.base === it.url} probe={probes[it.url]}
@@ -165,7 +165,7 @@ export default function LinePicker({ open, onClose }: { open: boolean; onClose: 
         )}
 
         <div className="text-[10px] text-dim leading-relaxed px-1 mt-4">
-          切换后立即生效，请求链路与数据模型不变。不做自动检测 / 自动切换，只有点「检测」时才探测一次。
+          请求失败会自动切换到下一个可用节点并记住。登录/注册需要官方主域名恢复；游客浏览、搜索与播放可使用当前线路。
         </div>
       </div>
     </div>

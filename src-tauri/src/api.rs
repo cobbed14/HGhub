@@ -3,6 +3,7 @@
 use crate::net::{base, direct};
 use crate::session::SessionStore;
 use serde_json::{json, Value};
+use std::time::Duration;
 use tauri::State;
 use tauri_plugin_opener::OpenerExt;
 
@@ -17,9 +18,66 @@ impl Api {
         }
     }
 
+    /// 游客请求的线路自动回退：当前节点网络失败时按顺序尝试备用节点，
+    /// 成功后把可用节点写回 line.json，后续请求直接走新节点。
+    async fn guest_request(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<Value>,
+    ) -> Result<Value, String> {
+        let start = base();
+        let mut last_error = String::new();
+        for origin in crate::lines::fallback_origins(&start) {
+            // 单节点最多等 8 秒；失效节点不能把整个首页卡住几十秒。
+            let attempt = tokio::time::timeout(
+                Duration::from_secs(8),
+                direct(&origin, method, path, body.clone(), None),
+            )
+            .await
+            .unwrap_or_else(|_| Err("线路请求超时".to_string()));
+            match attempt {
+                Ok(value) => {
+                    if origin != start {
+                        let _ = crate::net::set_base(&origin);
+                        self.session.clear();
+                        crate::playback_log::record(
+                            "line.failover",
+                            json!({
+                                "from": crate::net::redact_proxy(&start),
+                                "to": crate::net::redact_proxy(&origin),
+                                "method": method,
+                            }),
+                        );
+                    }
+                    return Ok(value);
+                }
+                Err(error) => {
+                    crate::playback_log::record(
+                        "line.candidate_failed",
+                        json!({
+                            "host": crate::net::redact_proxy(&origin),
+                            "method": method,
+                            "error_kind": crate::playback_log::error_kind(&error),
+                        }),
+                    );
+                    last_error = error;
+                }
+            }
+        }
+        Err(if last_error.is_empty() {
+            "没有可用线路".to_string()
+        } else {
+            last_error
+        })
+    }
+
     async fn get(&self, path: &str) -> Result<Value, String> {
         let origin = base();
         let token = self.session.token(&origin);
+        if token.is_none() {
+            return self.guest_request("GET", path, None).await;
+        }
         direct(&origin, "GET", path, None, token.as_deref()).await
     }
 
@@ -27,6 +85,9 @@ impl Api {
     async fn post(&self, path: &str, body: Option<Value>) -> Result<Value, String> {
         let origin = base();
         let token = self.session.token(&origin);
+        if token.is_none() {
+            return self.guest_request("POST", path, body).await;
+        }
         direct(&origin, "POST", path, body, token.as_deref()).await
     }
 
@@ -626,8 +687,21 @@ pub async fn api_post_comments(
 }
 #[cfg(test)]
 mod tests {
-    use super::{has_play_url, is_newer, normalize_play_info};
+    use super::{has_play_url, is_newer, normalize_play_info, Api};
     use serde_json::{json, Value};
+
+    #[tokio::test]
+    #[ignore = "联网测试：从失效旧线路自动回退到可用镜像"]
+    async fn live_guest_request_recovers_from_stale_origin() {
+        let api = Api::new();
+        crate::net::set_base("https://huangguoai.com").expect("set stale origin");
+        let feed = api
+            .get("/api/videos?page=1&size=1")
+            .await
+            .expect("guest request should fail over to a healthy mirror");
+        assert!(feed["items"].as_array().is_some_and(|items| !items.is_empty()));
+        assert_eq!(crate::net::base(), crate::lines::PRIMARY_BASE);
+    }
 
     #[test]
     fn new_playback_streams_fill_legacy_url_fields() {

@@ -7,7 +7,9 @@ dist/
 dist-ssr/
 test-results/
 src-tauri/target/
-src-tauri/gen/
+# Tauri 桌面端生成物忽略；Android 原生工程保留，方便继续维护移动端。
+src-tauri/gen/*
+!src-tauri/gen/android/
 *.local
 
 # 编辑器 / 系统

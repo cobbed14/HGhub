@@ -1,21 +1,21 @@
 //! 线路（数据源）：固定线路 + 地址发布页上的镜像线路。
 //!
 //! 上游只是域名在变，请求链路与数据模型完全一致，所以「切线路」等价于换 `net::base()`。
-//! 镜像地址来自 <https://huangguoai.pages.dev/>：那个页面本身是空壳，真正的清单在
-//! `publish.js` 里（`var urls` 域名数组 + `var subdomains` 子域数组，页面自己随机拼）。
+//! 2026-12-19：原固定域名解析被污染且证书链失效，旧发布页也已不可达。
+//! 这里改为两个已实测可用、证书有效的官方接口镜像；请求失败时由业务层自动回退。
 
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 
 /// 固定线路：写死在客户端里，不依赖任何外部页面。
 pub const FIXED: [(&str, &str); 2] = [
-    ("固定线路 1", "https://huangguoai.com"),
-    ("固定线路 2", "https://huangguoai.ai"),
+    ("线路 A · 自动主节点", PRIMARY_BASE),
+    ("线路 B · 自动备用节点", BACKUP_BASE),
 ];
+/// 默认可直连的接口镜像（实测列表 / 搜索 / 详情 / 播放 / 评论 / 榜单均可用）。
+pub const PRIMARY_BASE: &str = "https://thu.lbvrhyir.cc";
+pub const BACKUP_BASE: &str = "https://pku.xxbgwypx.cc";
 
-const PUBLISH_PAGE: &str = "https://huangguoai.pages.dev/";
-/// 镜像列表上限（子域 × 域名是笛卡尔积，界面只展示这么多）
-const MIRROR_MAX: usize = 60;
 /// 单条线路探测超时
 const PROBE_TIMEOUT: Duration = Duration::from_secs(8);
 
@@ -26,46 +26,32 @@ pub fn fixed() -> Value {
         .collect::<Vec<_>>())
 }
 
-/// 拉地址发布页 → 解析 publish.js → 拼出镜像地址。只在用户点开「线路」时调用。
+/// 返回当前请求顺序：正在使用的线路优先，随后是内置备用节点。
+pub fn fallback_origins(current: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let cur = current.trim().trim_end_matches('/');
+    if !cur.is_empty() {
+        out.push(cur.to_string());
+    }
+    for (_, url) in FIXED {
+        if !out.iter().any(|item| item == url) {
+            out.push((*url).to_string());
+        }
+    }
+    out
+}
+
+/// 只接受当前内置线路，旧版本保存的失效域名在升级后会被忽略。
+pub fn is_known_base(url: &str) -> bool {
+    FIXED.iter().any(|(_, known)| *known == url)
+}
+
+/// 旧发布页已停止维护。保留该命令供设置页刷新，返回内置线路池的状态。
 pub async fn mirrors() -> Result<Value, String> {
-    let html = get_text(PUBLISH_PAGE).await?;
-    let js_rel = script_src(&html).unwrap_or_else(|| "publish.js".to_string());
-    let js_url = absolute(PUBLISH_PAGE, &js_rel);
-    let js = get_text(&js_url).await?;
-
-    let domains = js_array(&js, "var urls");
-    let subs = js_array(&js, "var subdomains");
-    if domains.is_empty() {
-        return Err("地址发布页格式有变化：没找到镜像域名".to_string());
-    }
-
-    let mut items: Vec<Value> = Vec::new();
-    let mut seen = std::collections::HashSet::new();
-    'outer: for domain in domains {
-        let domain = domain.trim_end_matches('/').to_string();
-        if domain.is_empty() {
-            continue;
-        }
-        let hosts: Vec<String> = if subs.is_empty() {
-            vec![domain.clone()]
-        } else {
-            subs.iter().map(|s| format!("{s}.{domain}")).collect()
-        };
-        for host in hosts {
-            if !seen.insert(host.clone()) {
-                continue;
-            }
-            items.push(json!({ "url": format!("https://{host}"), "host": host }));
-            if items.len() >= MIRROR_MAX {
-                break 'outer;
-            }
-        }
-    }
-    if items.is_empty() {
-        return Err("地址发布页里没有可用的镜像地址".to_string());
-    }
-
-    Ok(json!({ "source": PUBLISH_PAGE, "script": js_url, "items": items }))
+    Ok(json!({
+        "source": "内置自动回退线路池",
+        "items": [],
+    }))
 }
 
 /// 可达性探测（并发 6 条一组）。只报结果，不做自动切换。
@@ -87,7 +73,8 @@ pub async fn probe(urls: Vec<String>) -> Value {
 }
 
 async fn probe_one(url: String) -> Value {
-    let target = format!("{}/", url.trim_end_matches('/'));
+    // 探测真实业务接口，而不是只看首页（首页 200 不代表 API 可用）。
+    let target = format!("{}/api/videos?page=1&size=1", url.trim_end_matches('/'));
     let started = Instant::now();
     let res = crate::net::get(
         &target,
@@ -100,21 +87,19 @@ async fn probe_one(url: String) -> Value {
     match res {
         Ok(r) => {
             let status = r.status().as_u16();
-            json!({ "url": url, "ok": status < 400, "status": status, "ms": ms })
+            let is_json = r
+                .headers()
+                .get(reqwest::header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok())
+                .is_some_and(|v| v.contains("json"));
+            json!({ "url": url, "ok": status < 400 && is_json, "status": status, "ms": ms })
         }
         Err(e) => json!({ "url": url, "ok": false, "ms": ms, "error": e }),
     }
 }
 
-async fn get_text(url: &str) -> Result<String, String> {
-    let resp = crate::net::get(url, Duration::from_secs(12), None, None).await?;
-    if !resp.status().is_success() {
-        return Err(format!("HTTP {}", resp.status()));
-    }
-    resp.text().await.map_err(|e| crate::net::err_text(&e))
-}
-
 /// 从 HTML 里挑出脚本地址（发布页只有一个 `publish.js?<版本>`）。
+#[cfg(test)]
 fn script_src(html: &str) -> Option<String> {
     let mut rest = html;
     while let Some(i) = rest.find("src=\"") {
@@ -129,6 +114,7 @@ fn script_src(html: &str) -> Option<String> {
     None
 }
 
+#[cfg(test)]
 fn absolute(base: &str, rel: &str) -> String {
     if rel.starts_with("http://") || rel.starts_with("https://") {
         return rel.to_string();
@@ -144,6 +130,7 @@ fn absolute(base: &str, rel: &str) -> String {
 }
 
 /// 取 JS 里 `var <name> = [ ... ]` 的字符串数组（去掉行尾 `//` 注释，但保留字符串里的 `//`）。
+#[cfg(test)]
 fn js_array(src: &str, decl: &str) -> Vec<String> {
     let Some(at) = src.find(decl) else {
         return Vec::new();
@@ -168,6 +155,7 @@ fn js_array(src: &str, decl: &str) -> Vec<String> {
 }
 
 /// 去掉 `//` 行尾注释（引号内的 `//` 是 URL，不能动）。
+#[cfg(test)]
 fn strip_line_comments(body: &str) -> String {
     let mut out = String::with_capacity(body.len());
     let mut quote: Option<char> = None;
@@ -203,6 +191,25 @@ fn strip_line_comments(body: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn failover_pool_starts_with_current_then_tries_primary_and_backup() {
+        assert_eq!(
+            fallback_origins(BACKUP_BASE),
+            vec![BACKUP_BASE.to_string(), PRIMARY_BASE.to_string()]
+        );
+        assert_eq!(
+            fallback_origins("https://stale.invalid"),
+            vec![
+                "https://stale.invalid".to_string(),
+                PRIMARY_BASE.to_string(),
+                BACKUP_BASE.to_string()
+            ]
+        );
+        assert!(is_known_base(PRIMARY_BASE));
+        assert!(is_known_base(BACKUP_BASE));
+        assert!(!is_known_base("https://huangguoai.com"));
+    }
 
     const SAMPLE: &str = r#"
 var subdomains = [

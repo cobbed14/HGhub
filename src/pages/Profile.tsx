@@ -36,8 +36,8 @@ export default function Profile({ wide }: { wide: boolean }) {
         <div className="text-[24px] font-bold text-on leading-none">我的</div>
         {isMobile && (
           <button onClick={() => push({ kind: "settings" })} aria-label="设置"
-            className="ml-auto w-9 h-9 rounded-full bg-s3 flex items-center justify-center text-mut pressable">
-            <ISettings size={17} strokeWidth={1.7} />
+            className="ml-auto w-11 h-11 rounded-full bg-s3 flex items-center justify-center text-mut pressable">
+            <ISettings size={19} strokeWidth={1.7} />
           </button>
         )}
       </div>
@@ -67,7 +67,7 @@ export default function Profile({ wide }: { wide: boolean }) {
             <Avatar size={56} icon={<IUser size={26} />} hue={220} ring />
             <div className="flex-1 min-w-0">
               <div className="text-[16px] font-bold text-on">未登录</div>
-              <div className="text-[11px] text-mut mt-0.5">登录后可同步点赞、收藏与评论</div>
+              <div className="text-[11px] text-mut mt-0.5">登录后同步点赞、收藏和评论</div>
               <div className="flex gap-3 mt-2 text-[10.5px] text-mut">
                 <span>收藏 <b className="text-on">{favs.length}</b></span>
                 <span>观看 <b className="text-on">{history.length}</b></span>

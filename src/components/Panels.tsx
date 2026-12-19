@@ -5,6 +5,7 @@ import type { Comment, CommentPage, Episode } from "../types";
 import { useStore } from "../store";
 import { Avatar, Empty } from "./ui";
 import { IClose, IHeart, ISendF } from "../icons";
+import { copyText } from "../mobile";
 
 /* ================= 选集 ================= */
 export function EpisodesPanel({ videoId, episodes, current, onPick, onClose, bare = false }: {
@@ -162,7 +163,7 @@ export function ArticlePanel({ title, html, cover, hot, onClose }: {
   const safeHtml = useMemo(() => sanitizeHtml(html), [html, strictSecurity]);
   const openSafeLink = (url: string) => {
     api.openUrl(url).catch(() => {
-      navigator.clipboard?.writeText(url).then(() => toast("链接已复制", "ok")).catch(() => {});
+      copyText(url).then(() => toast("链接已复制", "ok")).catch(() => toast("复制失败，请重试", "info"));
     });
   };
   return (

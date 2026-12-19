@@ -9,10 +9,16 @@ import PlayerControls from "./PlayerControls";
 import PlaybackLock from "./PlaybackLock";
 import { ArticlePanel, CommentsPanel, EpisodesPanel } from "./Panels";
 import { setBackHandler } from "../back";
+import { copyText, setAndroidImmersive, setAndroidKeepScreenOn, setAndroidOrientation } from "../mobile";
 import {
   IBack, IBoltF, IChevR, IChevronDown, IChevronUp, IClose, ICommentF, ICompress, IExpand, IFileText, IHeart, IHeartF,
   ILink, IList, ILockF, IPauseF, IPlayF, ISearch, IStar, IStarF, IVol, IVolMute,
 } from "../icons";
+
+function requestOrientation(landscape: boolean) {
+  setAndroidOrientation(landscape);
+  invoke("set_orientation", { landscape }).catch(() => {});
+}
 
 type Props = {
   videoIds: number[];
@@ -194,7 +200,7 @@ export default function Feed({ videoIds, startIndex = 0, title = "", mode, kind 
   /* 分享：复制播放链接 */
   const shareLink = () => {
     const u = kind === "post" ? (posts[curId]?.video_url || meta.title) : `https://huangguoai.com/video/${curId}/`;
-    navigator.clipboard?.writeText(u).then(() => toast("链接已复制", "ok")).catch(() => {});
+    copyText(u).then(() => toast("链接已复制", "ok")).catch(() => toast("复制失败，请重试", "info"));
   };
 
   /* 倍速：长按 / 锁定 → 2.0x，否则用基准倍速 */
@@ -259,7 +265,7 @@ export default function Feed({ videoIds, startIndex = 0, title = "", mode, kind 
     setClean(false);
     setFs(true);
     if (isLandscapeVideo) {
-      invoke("set_orientation", { landscape: true }).catch(() => {});
+      requestOrientation(true);
       try {
         (screen.orientation as unknown as { lock?: (o: string) => Promise<void> })?.lock?.("landscape")?.catch(() => {});
       } catch { /* ignore */ }
@@ -270,16 +276,29 @@ export default function Feed({ videoIds, startIndex = 0, title = "", mode, kind 
     keepPlayingThroughTransition();
     setClean(false);
     setFs(false);
-    invoke("set_orientation", { landscape: false }).catch(() => {});
+    requestOrientation(false);
     try { screen.orientation?.unlock?.(); } catch { /* ignore */ }
   }, [setClean, setFs, keepPlayingThroughTransition]);
 
   /* 全屏状态下若视频宽高刚加载出来且为横屏，自动补发一次横屏指令 */
   useEffect(() => {
     if (!isDesktop && fs && isLandscapeVideo) {
-      invoke("set_orientation", { landscape: true }).catch(() => {});
+      requestOrientation(true);
     }
   }, [isDesktop, fs, isLandscapeVideo]);
+
+  /* Android：全屏时隐藏系统栏，退出或组件卸载时恢复；播放期间保持屏幕常亮。 */
+  useEffect(() => {
+    if (isDesktop) return undefined;
+    setAndroidImmersive(fs);
+    return () => setAndroidImmersive(false);
+  }, [fs, isDesktop]);
+
+  useEffect(() => {
+    if (isDesktop) return undefined;
+    setAndroidKeepScreenOn(active && !paused && !err);
+    return () => setAndroidKeepScreenOn(false);
+  }, [active, paused, err, isDesktop]);
 
   /* 全屏切换或视口旋转后校准滚动容器 scrollTop：
      - 进入全屏时非当前项已隐藏，当前项位于顶部 scrollTop = 0；

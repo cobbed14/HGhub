@@ -106,6 +106,9 @@ fn allowed_target(raw: &str) -> bool {
         // 2026-12-11 起分片/密钥又轮换到 tp*.hfdqcn.cn（动态名单本可自愈，静态也补上兜底）
         || host == "hfdqcn.cn"
         || host.ends_with(".hfdqcn.cn")
+        // 2026-12-19 实测新播放清单位于 yd-lphu-hls.bustvg.cn（分片/密钥仍在 hfdqcn.cn）
+        || host == "bustvg.cn"
+        || host.ends_with(".bustvg.cn")
 }
 
 fn reason(status: u16) -> &'static str {

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { invoke } from "@tauri-apps/api/core";
 import { api, platform as envPlatform } from "./api";
 import { isStrictSecurity, setStrictSecurity as setHtmlStrictSecurity } from "./html";
+import { setAndroidOrientation } from "./mobile";
 import type { User } from "./types";
 
 export type Platform = "android" | "ios" | "windows" | "macos" | "linux";
@@ -264,6 +265,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setFsState((prev) => {
       const next = typeof v === "function" ? (v as (p: boolean) => boolean)(prev) : v;
       if (!next) {
+        setAndroidOrientation(false);
         invoke("set_orientation", { landscape: false }).catch(() => {});
         try { screen.orientation?.unlock?.(); } catch { /* ignore */ }
       }

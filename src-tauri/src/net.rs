@@ -30,8 +30,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
-/// 默认上游（固定线路 1）。
-pub const DEFAULT_BASE: &str = "https://huangguoai.com";
+/// 默认上游：当前实测可用的接口镜像；原固定域名失效时自动回退到备用节点。
+pub const DEFAULT_BASE: &str = crate::lines::PRIMARY_BASE;
 
 /// 当前上游基址（不带结尾斜杠）。可在设置里切到固定线路 2 或镜像线路，运行时立即生效。
 static BASE: Lazy<RwLock<String>> = Lazy::new(|| RwLock::new(DEFAULT_BASE.to_string()));
@@ -73,6 +73,7 @@ pub fn bind_base(dir: &std::path::Path) {
                 .get("base")
                 .and_then(|x| x.as_str())
                 .and_then(normalize_base)
+                .filter(|next| crate::lines::is_known_base(next))
             {
                 if let Ok(mut cur) = BASE.write() {
                     *cur = next;
@@ -487,7 +488,7 @@ pub async fn direct(
             ))
         && !trusted_auth_origin(&cur)
     {
-        return Err("镜像线路仅供游客浏览；登录/注册请切换到固定线路".into());
+        return Err("当前线路仅供游客浏览，登录/注册需官方主域名可用".into());
     }
     let url = format!("{cur}{path}");
     let referer = format!("{cur}/");
@@ -535,6 +536,7 @@ pub async fn direct(
                     };
                     req = req
                         .header("Accept", "application/json")
+                        .header("X-HG-Public-JSON", "1")
                         .header("Referer", &referer);
                     if let Some(b) = &body {
                         req = req.json(b);
@@ -649,7 +651,7 @@ pub async fn edge(
             ))
         && !trusted_auth_origin(&cur)
     {
-        return Err("镜像线路仅供游客浏览；登录/注册请切换到固定线路".into());
+        return Err("当前线路仅供游客浏览，登录/注册需官方主域名可用".into());
     }
     let (encoded, ctype) = match &body {
         Some(v) => (
@@ -977,8 +979,9 @@ mod tests {
     fn base_requires_https_origin_and_auth_trust_is_static() {
         assert_eq!(
             normalize_base("https://HUANGGUOAI.COM:443/"),
-            Some(DEFAULT_BASE.into())
+            Some("https://huangguoai.com".into())
         );
+        assert_eq!(normalize_base(DEFAULT_BASE), Some(DEFAULT_BASE.into()));
         for raw in [
             "http://huangguoai.com",
             "https://user:pass@huangguoai.com",
@@ -989,8 +992,10 @@ mod tests {
         ] {
             assert_eq!(normalize_base(raw), None, "{raw}");
         }
-        assert!(trusted_auth_origin(DEFAULT_BASE));
+        assert!(trusted_auth_origin("https://huangguoai.com"));
         assert!(trusted_auth_origin("https://huangguoai.ai"));
+        // 新接口镜像是游客线路，不能把官方域名的登录凭据发给它。
+        assert!(!trusted_auth_origin(DEFAULT_BASE));
         assert!(!trusted_auth_origin("https://mirror.example"));
         assert!(!trusted_auth_origin("https://huangguoai.com.evil.example"));
     }
@@ -1013,7 +1018,37 @@ mod tests {
             let err = edge("https://mirror.invalid", "POST", path, body, token)
                 .await
                 .unwrap_err();
-            assert!(err.contains("镜像线路仅供游客浏览"));
+            assert!(err.contains("仅供游客浏览"));
+        }
+    }
+
+    /// 手动跑：`cargo test --lib -- --ignored net::tests::live_mirrors_serve_guest_api --nocapture`
+    #[tokio::test]
+    #[ignore = "联网测试：验证当前两个接口镜像的 TLS、列表、详情和播放"]
+    async fn live_mirrors_serve_guest_api() {
+        for origin in [crate::lines::PRIMARY_BASE, crate::lines::BACKUP_BASE] {
+            let feed = direct(origin, "GET", "/api/videos?page=1&size=2", None, None)
+                .await
+                .unwrap_or_else(|e| panic!("{origin} feed: {e}"));
+            let first = &feed["items"][0];
+            let id = first["id"].as_i64().expect("numeric video id");
+            assert_eq!(first["title"].as_str().is_some_and(|s| !s.is_empty()), true);
+            assert_eq!(first["cover"].as_str().is_some_and(|s| s.starts_with("https://")), true);
+            let detail = direct(origin, "GET", &format!("/api/videos/{id}"), None, None)
+                .await
+                .unwrap_or_else(|e| panic!("{origin} detail: {e}"));
+            assert!(detail["episodes"].as_array().is_some_and(|e| !e.is_empty()));
+            let play = direct(
+                origin,
+                "POST",
+                &format!("/api/videos/{id}/episodes/1/playback"),
+                Some(json!({})),
+                None,
+            )
+            .await
+            .unwrap_or_else(|e| panic!("{origin} playback: {e}"));
+            let main = play["streams"]["main"].as_str().expect("main stream");
+            assert!(main.starts_with("https://"));
         }
     }
 

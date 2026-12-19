@@ -1,5 +1,30 @@
 # HGhub
 
+**Windows 电脑端 + Android 手机端 · 版本 1.2.8 · Rust + Tauri 2 + React**
+
+这是私密仓库中的 HGhub 可安装版本。手机端完成了触控布局、安全区、底部导航、输入法联动、原生剪贴板、横屏全屏、系统栏与播放常亮适配；1.2.8 同时修复了旧上游失效问题，内置两个实测可用的 HTTPS 接口镜像并支持自动回退。
+
+## ⬇️ 一键下载
+
+| 平台 | 点一下直接下载 | 安装说明 |
+| --- | --- | --- |
+| 💻 **Windows 电脑端** | **[下载安装包（.exe）](https://github.com/cobbed14/HGhub/releases/latest/download/HGhub-1.2.8-Windows-x64-Setup.exe)** · [绿色便携版](https://github.com/cobbed14/HGhub/releases/latest/download/HGhub-1.2.8-Windows-x64-Portable.exe) | Windows 10 / 11 x64。运行安装包按提示安装；便携版无需安装，解压或直接运行即可。 |
+| 📱 **Android 手机端** | **[下载 APK](https://github.com/cobbed14/HGhub/releases/latest/download/HGhub-Android-1.2.8-arm64.apk)** | Android 7.0+、arm64-v8a；已在 vivo X300 Pro 实机验证。首次安装请在手机上允许安装未知来源应用。 |
+
+> 仓库为私密仓库，只有已登录且有权限的 GitHub 账号可以打开和下载。若浏览器未登录 GitHub，请先登录后再点击。安装包的 SHA-256 校验值见 [v1.2.8 发布说明](https://github.com/cobbed14/HGhub/releases/tag/v1.2.8)。
+
+### 本版特性
+
+- **手机端**：悬浮图标底栏、全面屏安全区、搜索与登录触控优化、键盘弹出/收起联动、Android 硬件返回、剪贴板/横屏/沉浸式系统栏/屏幕常亮原生桥接。
+- **稳定连接**：默认线路 `thu.lbvrhyir.cc`，备用线路 `pku.xxbgwypx.cc`；单节点 8 秒上限，请求失败自动切换并记住可用节点，保留 TLS 证书校验。
+- **内容分类**：动态适配当前在线的「短剧」「漫剧」，不再展示已下线频道。
+- **游客模式**：首页、搜索、分类、排行、详情与播放可用；账号登录/注册/互动在镜像模式下暂不可用，避免向非官方节点发送凭据。
+- **说明**：第三方上游可能继续变更，自动回退用于降低单点故障风险，不代表永久可用保证。Windows 安装包未购买商业代码签名证书，系统可能提示未知发布者，请核对发布页校验值。
+
+---
+
+## 关于原项目
+
 **基于 Rust 与 Tauri 2 的跨平台界面与交互实践项目。**
 
 HGhub 起源于个人对 Tauri 2 和移动端开发的学习与尝试。感谢大家的关注与贡献；项目由个人利用业余时间维护，关注度的增长不会改变维护范围，也不代表服务或支持承诺。
@@ -67,6 +92,10 @@ pnpm build           # 类型检查与前端构建
 - exFAT 等不支持符号链接的文件系统需保留 `.npmrc` 中的 `node-linker=hoisted`；部分原生构建步骤仍可能受文件系统限制。
 - 依赖安装脚本的允许列表见 `package.json` 与 `pnpm-workspace.yaml`。
 - 内容处理、网络安全边界与本地回归说明见[客户端内容与网络安全](docs/security.md)。
+
+## Android 移动端
+
+Android 原生工程、手势安全区、底部导航、搜索触控优化、原生剪贴板/横屏/沉浸式系统栏适配、v1.2.8 上游镜像与自动回退及构建说明见 [Android 移动端文档](docs/android-mobile.md)。使用 `pnpm test:mobile-layout` 可在不访问上游的情况下回归移动端布局与 Android 桥接。
 
 ## 许可证
 

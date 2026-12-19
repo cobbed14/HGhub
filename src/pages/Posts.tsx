@@ -6,6 +6,7 @@ import { Empty, Img } from "../components/ui";
 import Player from "../components/Player";
 import { IBack, IFireF, IPlayF } from "../icons";
 import { handleArticleClick, sanitizeHtml } from "../html";
+import { copyText } from "../mobile";
 
 /* ================= 吃瓜列表 ================= */
 export function PostsPage({ onBack, wide }: { onBack: () => void; wide: boolean }) {
@@ -95,7 +96,7 @@ export function PostDetail({ id, onBack, active = true }: { id: number; onBack: 
   const safeHtml = useMemo(() => sanitizeHtml(content), [content, strictSecurity]);
   const openSafeLink = (url: string) => {
     api.openUrl(url).catch(() => {
-      navigator.clipboard?.writeText(url).then(() => toast("链接已复制", "ok")).catch(() => {});
+      copyText(url).then(() => toast("链接已复制", "ok")).catch(() => toast("复制失败，请重试", "info"));
     });
   };
 

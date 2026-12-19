@@ -16,46 +16,69 @@ import { DesktopRail, DesktopTitleBar } from "./components/DesktopChrome";
 import ResizeHandles from "./components/ResizeHandles";
 import { tracePlayback } from "./playbackDiagnostics";
 import { IGrid, IGridF, IHome, IHomeF, ISearch, IUser, IUserF, Logo } from "./icons";
+import { setAndroidSystemBarsLight } from "./mobile";
 
-/* ============ 底部标签栏（Android）—— 细瘦纯文字、低侵入 ============ */
+/* ============ 底部标签栏（移动端）—— 悬浮玻璃胶囊、图标 + 文字 ============ */
 function TabBar() {
-  const { tab, setTab, theme } = useStore();
-  const items: { k: Tab; label: string }[] = [
-    { k: "home", label: "首页" },
-    { k: "search", label: "搜索" },
-    { k: "category", label: "分类" },
-    { k: "profile", label: "我的" },
+  const { tab, setTab, theme, platform } = useStore();
+  const android = platform === "android";
+  const items: { k: Tab; label: string; On: typeof IHome; Off: typeof IHome }[] = [
+    { k: "home", label: "首页", On: IHomeF, Off: IHome },
+    { k: "search", label: "搜索", On: ISearch, Off: ISearch },
+    { k: "category", label: "分类", On: IGridF, Off: IGrid },
+    { k: "profile", label: "我的", On: IUserF, Off: IUser },
   ];
-  /* 细瘦纯文字分栏：只有选中项高亮，没有指示点。
-     首页是沉浸视频 → 底栏压深色；搜索/分类/我的 是浅色内容页 →
-     浅色主题下底栏跟着换成浅色，深色主题保持深色。 */
+  const idx = Math.max(0, items.findIndex((item) => item.k === tab));
+  /* 首页是沉浸视频 → 底栏始终用深色玻璃；其余页面在浅色主题下用浅色玻璃。 */
   const overVideo = tab === "home";
-  const lightBar = !overVideo && theme === "light";
+  const light = !overVideo && theme === "light";
+  const inactive = light ? "rgba(0,0,0,.48)" : "rgba(255,255,255,.66)";
+  /* 视频页在浅色主题下也始终用深色玻璃，选中色必须用亮青而不是浅色主题的深蓝。 */
+  const active = light ? "var(--p-primary)" : "#60cdff";
+  /* 每个标签占等宽槽位，选中胶囊的中心跟随槽位中心。 */
+  const dropLeft = `${12.5 + idx * 25}%`;
   return (
-    <nav className="hg-tabbar absolute bottom-0 inset-x-0 z-30"
-      style={{
-        paddingBottom: "var(--sab, 0px)",
-        background: lightBar ? "rgba(250, 250, 250, .97)" : overVideo ? "#000000" : "#141414",
-        borderTop: lightBar ? "1px solid rgba(0,0,0,.08)" : overVideo ? "none" : "1px solid rgba(255,255,255,.07)",
-        boxShadow: lightBar ? "0 -2px 14px rgba(0,0,0,.05)" : "none",
+    <nav aria-label="主导航" className="hg-tabbar pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center"
+      style={{ paddingBottom: "calc(var(--sab, 0px) + 6px)" }}>
+      <div className="hg-glass pointer-events-auto relative" style={{
+        width: "min(92vw, 420px)", height: 58, borderRadius: 29,
+        background: light
+          ? (android ? "rgba(250,250,250,.88)" : "rgba(250,250,250,.64)")
+          : (android ? "rgba(20,20,24,.86)" : "rgba(22,22,24,.56)"),
+        boxShadow: light
+          ? "0 8px 30px rgba(0,0,0,.14), 0 1px 0 rgba(255,255,255,.9) inset, 0 0 0 .5px rgba(0,0,0,.07)"
+          : "0 8px 30px rgba(0,0,0,.38), 0 1px 0 rgba(255,255,255,.16) inset, 0 0 0 .5px rgba(255,255,255,.11)",
+        backdropFilter: "blur(22px) saturate(165%)",
+        WebkitBackdropFilter: "blur(22px) saturate(165%)",
       }}>
-      <div className="h-[40px] flex items-center px-1">
-        {items.map(({ k, label }) => {
+        <div className="hg-drop pointer-events-none absolute top-[5px] bottom-[5px] w-[56px]" aria-hidden style={{
+          left: dropLeft, transform: "translateX(-50%)", borderRadius: 24,
+          transition: "left 440ms cubic-bezier(.32,1.3,.45,1)",
+          background: light ? "rgba(255,255,255,.94)" : "rgba(255,255,255,.15)",
+          boxShadow: light
+            ? "0 2px 10px rgba(0,0,0,.10), 0 0 0 .5px rgba(0,0,0,.05)"
+            : "0 1px 8px rgba(255,255,255,.09) inset, 0 0 0 .5px rgba(255,255,255,.22)",
+        }} />
+        <div className="relative grid h-full grid-cols-4">
+        {items.map(({ k, label, On, Off }) => {
           const on = tab === k;
+          const Icon = on ? On : Off;
           return (
-            <button key={k} onClick={() => setTab(k)} className="flex-1 h-full flex items-center justify-center pressable">
-              <span className="text-[12.5px] leading-none transition-colors duration-200"
-                style={{
-                  fontWeight: on ? 700 : 400,
-                  color: lightBar
-                    ? (on ? "var(--p-primary)" : "rgba(0,0,0,.45)")
-                    : (on ? "#ffffff" : "rgba(255,255,255,.6)"),
-                }}>
+            <button key={k} type="button" onClick={() => setTab(k)} aria-current={on ? "page" : undefined}
+              className="relative flex h-full min-w-0 flex-col items-center justify-center gap-[2px] pressable">
+              <Icon size={21} style={{
+                color: on ? active : inactive,
+                transition: "color 200ms, transform 300ms cubic-bezier(.32,1.3,.45,1)",
+                transform: on ? "scale(1.08) translateY(-1px)" : "scale(1)",
+              }} />
+              <span className="text-[10.5px] leading-none transition-colors duration-200"
+                style={{ fontWeight: on ? 700 : 500, color: on ? active : inactive }}>
                 {label}
               </span>
             </button>
           );
         })}
+        </div>
       </div>
     </nav>
   );
@@ -87,6 +110,7 @@ function AppBody() {
   const mainRef = useRef<HTMLDivElement>(null);
   const [wide, setWide] = useState(!isMobile);
   const [collapsed, setCollapsed] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   useLayoutEffect(() => {
     const el = mainRef.current;
@@ -116,9 +140,44 @@ function AppBody() {
     return () => window.removeEventListener("keydown", fn);
   }, [stack.length, pop, setTab, loginOpen, setLoginOpen]);
 
+  /* 输入法弹出时收起底部导航，把可用的高度留给搜索框与结果列表。
+     Android 的 adjustResize 会让 WebView 高度下降；系统返回键只收起键盘、
+     输入框仍保持焦点时，高度恢复也应把底栏带回来。 */
+  useEffect(() => {
+    if (!isMobile) return undefined;
+    let frame = 0;
+    let base = window.innerHeight || 1;
+    const sync = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const el = document.activeElement as HTMLElement | null;
+        const editing = !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA");
+        const height = window.innerHeight || 0;
+        if (!editing) {
+          base = height;
+          setKeyboardOpen(false);
+          return;
+        }
+        if (height > base) base = height;
+        setKeyboardOpen(height < base * 0.82);
+      });
+    };
+    window.addEventListener("resize", sync);
+    window.visualViewport?.addEventListener("resize", sync);
+    document.addEventListener("focusin", sync);
+    document.addEventListener("focusout", sync);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", sync);
+      window.visualViewport?.removeEventListener("resize", sync);
+      document.removeEventListener("focusin", sync);
+      document.removeEventListener("focusout", sync);
+    };
+  }, [isMobile]);
+
   const vis = (k: Tab) => (tab === k ? "absolute inset-0" : "absolute inset-0 invisible pointer-events-none");
   const pageActive = stack.length === 0 && !loginOpen;
-  const bottomInset = isMobile ? (fs || clean ? 0 : 40) : 14;
+  const bottomInset = isMobile ? (fs || clean ? 0 : 74) : 14;
   /* 栈页（从搜索/分类/我的进入的播放页、图文页）没有底栏，
      底部只让出安全区。之前多留了 20px，视频底边会露出一条
      「底栏」似的窄缝（底部的压暗渐变到不了屏幕最底）。 */
@@ -139,7 +198,7 @@ function AppBody() {
           </div>
         ))}
 
-        {isMobile && !fs && !clean && stack.length === 0 && <TabBar />}
+        {isMobile && !fs && !clean && stack.length === 0 && !keyboardOpen && <TabBar />}
       </div>
     </div>
   );
@@ -217,9 +276,13 @@ function ShellInner({ collapsed, theater }: { collapsed: boolean; theater: boole
 /* ============ 移动端（无壳） ============ */
 function MobileShell() {
   const { platform } = useStore();
+  const android = platform === "android";
   return (
     <div className={`absolute inset-0 flex flex-col bg-canvas plat-${platform}`}
-      style={{ "--sat": "max(env(safe-area-inset-top), 12px)", "--sab": "max(env(safe-area-inset-bottom), 16px)" } as React.CSSProperties}>
+      style={{
+        "--sat": android ? "max(env(safe-area-inset-top, 0px), 24px)" : "max(env(safe-area-inset-top, 0px), 12px)",
+        "--sab": android ? "max(env(safe-area-inset-bottom, 0px), 24px)" : "max(env(safe-area-inset-bottom, 0px), 16px)",
+      } as React.CSSProperties}>
       <div className="relative flex-1 min-h-0">
         <AppBody />
       </div>
@@ -229,10 +292,18 @@ function MobileShell() {
 
 /* ============ 入口 ============ */
 export default function App() {
-  const { platform, loginOpen, setLoginOpen, tab, setTab, stack, pop, fs, setFs } = useStore();
+  const { platform, theme, loginOpen, setLoginOpen, tab, setTab, stack, pop, fs, setFs } = useStore();
   useEffect(() => {
     tracePlayback("navigation.change", { tab, stack: stack.map(p => ({ page: p.kind, key: p.key })), login_open: loginOpen });
   }, [tab, stack, loginOpen]);
+
+  /* Android 原生状态栏/导航栏图标颜色跟随当前页面，浅色页用深色图标，视频与弹层用浅色图标。 */
+  useEffect(() => {
+    if (platform !== "android") return;
+    const top = stack[stack.length - 1];
+    const darkSurface = (stack.length === 0 && tab === "home") || top?.kind === "feed";
+    setAndroidSystemBarsLight(theme === "light" && !loginOpen && !fs && !darkSurface);
+  }, [platform, theme, loginOpen, fs, stack, tab]);
 
   /* —— 安卓硬件返回键 ——
      层级：全屏 → 面板/弹层 → 登录框 → 页面栈 → 回首页 → 退出应用。

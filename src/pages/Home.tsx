@@ -49,11 +49,11 @@ export default function Home({ active, bottomInset }: { active: boolean; bottomI
         <Feed videoIds={ids} mode="home" active={active} bottomInset={bottomInset}
           onNearEnd={() => { if (!loading && !done) load(page + 1); }} />
       ) : !loading && error ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-bg">
+        <div className="dark-scope absolute inset-0 flex items-center justify-center">
           <Empty icon={<ISearch size={26} />} title="首页加载失败" sub={error} action="重试" onAction={() => void load(1)} />
         </div>
       ) : !loading && done ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-bg"><Empty icon={<ISearch size={26} />} title="暂无视频" /></div>
+        <div className="dark-scope absolute inset-0 flex items-center justify-center"><Empty icon={<ISearch size={26} />} title="暂无视频" /></div>
       ) : (
         <div className="absolute inset-0 flex items-center justify-center"><div className="w-9 h-9 spinner" /></div>
       )}

@@ -79,7 +79,7 @@ export function Empty({ icon, title, sub, action, onAction }: {
       <div className="text-[15px] font-semibold text-on/90">{title}</div>
       {sub && <div className="text-xs text-mut mt-1.5 leading-relaxed">{sub}</div>}
       {action && (
-        <button onClick={onAction} className="mt-5 px-6 h-10 rounded-(--r-ctl) bg-primary text-on-primary text-[13px] font-bold pressable">{action}</button>
+        <button onClick={onAction} className="mt-5 px-6 h-11 rounded-(--r-ctl) bg-primary text-on-primary text-[13px] font-bold pressable">{action}</button>
       )}
     </div>
   );
@@ -134,8 +134,8 @@ export function useLongPress(cb: (e: { clientX: number; clientY: number }) => vo
 /* ——— 关闭按钮 ——— */
 export function CloseBtn({ onClick }: { onClick: () => void }) {
   return (
-    <button onClick={onClick} className="w-8 h-8 rounded-full bg-s3/80 flex items-center justify-center text-mut pressable hover:text-on">
-      <IClose size={16} />
+    <button onClick={onClick} aria-label="关闭" className="w-10 h-10 rounded-full bg-s3/80 flex items-center justify-center text-mut pressable hover:text-on">
+      <IClose size={17} />
     </button>
   );
 }

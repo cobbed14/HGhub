@@ -5,6 +5,7 @@ import { Modal, Toggle } from "../components/ui";
 import LinePicker from "../components/LinePicker";
 import { copyPlaybackLog, initPlaybackLog, playbackLogApi, setPlaybackLog, usePlaybackLog } from "../playbackDiagnostics";
 import { IBack, IBoltF, IBroom, IChevR, IHeart, IInfo, ILink, ILockF, IMoon, IRefresh, ISettings, ISun, IVolMute } from "../icons";
+import { copyText } from "../mobile";
 
 /* 独立设置页：线路 / 外观 / 播放 / 本地数据 / 清理缓存 / 网络诊断 / 关于
    入口：Windows 侧栏「设置」、Android「我的」右上角齿轮 */
@@ -146,7 +147,7 @@ export default function Settings({ onBack, wide }: { onBack: () => void; wide: b
                 logLine(`[net_diag] ${text}`);
                 setDiagTitle("网络诊断");
                 setDiag(text);
-                await navigator.clipboard?.writeText(text).catch(() => {});
+                await copyText(text).catch(() => {});
                 toast("网络诊断结果已显示", "ok");
               } catch (e) {
                 toast((e as Error).message || "诊断失败", "info");
@@ -252,13 +253,13 @@ export default function Settings({ onBack, wide }: { onBack: () => void; wide: b
           </div>
 
           <div className="mt-4 divide-y divide-s3">
-            <button onClick={() => { navigator.clipboard?.writeText("https://github.com/Minireel/HGhub").then(() => toast("仓库地址已复制", "ok")).catch(() => {}); }}
+            <button onClick={() => { void copyText("https://github.com/Minireel/HGhub").then(() => toast("仓库地址已复制", "ok")).catch(() => toast("复制失败，请重试", "info")); }}
               className="w-full flex items-center gap-2 py-2.5 text-left pressable">
               <ILink size={15} className="text-mut" />
               <span className="text-[12px] text-on/85">github.com/Minireel/HGhub</span>
               <span className="ml-auto text-[10.5px] text-primary">复制</span>
             </button>
-            <button onClick={() => { navigator.clipboard?.writeText("https://huangguoai.com").then(() => toast("站点地址已复制", "ok")).catch(() => {}); }}
+            <button onClick={() => { void copyText("https://huangguoai.com").then(() => toast("站点地址已复制", "ok")).catch(() => toast("复制失败，请重试", "info")); }}
               className="w-full flex items-center gap-2 py-2.5 text-left pressable">
               <ILink size={15} className="text-mut" />
               <span className="text-[12px] text-on/85">huangguoai.com</span>
@@ -311,7 +312,7 @@ export default function Settings({ onBack, wide }: { onBack: () => void; wide: b
             <button onClick={() => {
               if (!update) return;
               api.openUrl(update.url).catch(() => {
-                navigator.clipboard?.writeText(update.url).then(() => toast("下载地址已复制", "ok")).catch(() => {});
+                copyText(update.url).then(() => toast("下载地址已复制", "ok")).catch(() => toast("复制失败，请重试", "info"));
               });
             }} className="flex-1 h-9 rounded-(--r-ctl) bg-primary text-[12.5px] font-semibold text-on-primary pressable">前往下载</button>
           </div>

@@ -67,8 +67,9 @@ export default function Search({ active, wide }: { active: boolean; wide: boolea
           onSubmit={(e) => { e.preventDefault(); submit(q); }}>
           <ISearch size={17} className="text-mut shrink-0" />
           <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜索短剧、作者、题材…"
+            aria-label="搜索短剧、作者、题材" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false}
             className="flex-1 min-w-0 bg-transparent text-[13.5px] text-on placeholder-dim outline-none" />
-          {q && <button type="button" onClick={() => { setQ(""); setSubmitted(""); setItems([]); }} className="w-5 h-5 rounded-full bg-s4 flex items-center justify-center text-mut pressable"><IClose size={11} /></button>}
+          {q && <button type="button" aria-label="清空搜索内容" onClick={() => { setQ(""); setSubmitted(""); setItems([]); inputRef.current?.focus(); }} className="w-8 h-8 -mr-1.5 shrink-0 rounded-full bg-s4 flex items-center justify-center text-mut pressable"><IClose size={13} /></button>}
         </form>
         <button onClick={() => push({ kind: "ranks" })} aria-label="排行榜"
           className="w-11 h-11 rounded-(--r-sm) flex items-center justify-center bg-primary text-on-primary pressable elev-2">
@@ -83,11 +84,11 @@ export default function Search({ active, wide }: { active: boolean; wide: boolea
               <div className="mt-1 a-rise">
                 <div className="flex items-center justify-between">
                   <span className="text-[13px] font-bold text-on">搜索历史</span>
-                  <button onClick={clearSearchHist} className="text-[11px] text-dim pressable">清空</button>
+                  <button onClick={clearSearchHist} className="text-[11px] text-dim pressable px-2 py-2.5 -my-2.5">清空</button>
                 </div>
                 <div className="flex flex-wrap gap-2 mt-2.5">
                   {searchHist.map((h) => (
-                    <button key={h} onClick={() => { setQ(h); submit(h); }} className="px-3.5 h-8 rounded-(--r-ctl) bg-s3 text-[12px] text-on/80 pressable">{h}</button>
+                    <button key={h} onClick={() => { setQ(h); submit(h); }} className="px-3.5 h-9 rounded-(--r-ctl) bg-s3 text-[12px] text-on/80 pressable">{h}</button>
                   ))}
                 </div>
               </div>
@@ -96,12 +97,12 @@ export default function Search({ active, wide }: { active: boolean; wide: boolea
             <div className="mt-5 rounded-(--r-md) bg-s2 p-3.5 a-rise">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-[13px] font-semibold text-on/90"><IFireF size={15} className="text-primary" />热门题材</span>
-                <button onClick={() => push({ kind: "ranks" })} className="text-[11px] text-primary font-semibold pressable">完整榜单 ›</button>
+                <button onClick={() => push({ kind: "ranks" })} className="text-[11px] text-primary font-semibold pressable px-2 py-2.5 -my-2.5">完整榜单 ›</button>
               </div>
               <div className="flex flex-wrap gap-2 mt-3">
                 {HOT_TAGS.map((t) => (
                   <button key={t} onClick={() => { setQ(t); submit(t); }}
-                    className="px-3 h-7 rounded-(--r-ctl) bg-s3 text-[12px] text-on/85 pressable">{t}</button>
+                    className="px-3.5 h-9 rounded-(--r-ctl) bg-s3 text-[12px] text-on/85 pressable">{t}</button>
                 ))}
               </div>
             </div>
@@ -109,7 +110,7 @@ export default function Search({ active, wide }: { active: boolean; wide: boolea
             <div className="flex items-center justify-between mt-6 mb-2.5">
               <span className="text-[13px] font-bold text-on">为你推荐</span>
               <button onClick={() => submit(HOT_TAGS[Math.floor(Math.random() * HOT_TAGS.length)])}
-                className="flex items-center gap-1 text-[11.5px] text-mut pressable"><IRefresh size={13} />换一批</button>
+                className="flex items-center gap-1 text-[11.5px] text-mut pressable px-2 py-2.5 -my-2.5"><IRefresh size={13} />换一批</button>
             </div>
             <p className="text-[11.5px] text-dim leading-relaxed">
               输入关键词后按回车搜索，也可以点上面的题材直接看片单。
@@ -124,7 +125,7 @@ export default function Search({ active, wide }: { active: boolean; wide: boolea
                 <div className="flex justify-center py-4">
                   {loading ? <div className="w-6 h-6 spinner" />
                     : page < pages ? (
-                      <button onClick={() => run(submitted, page + 1)} className="px-5 h-9 rounded-(--r-ctl) bg-s3 text-[12px] text-on/85 pressable">加载更多</button>
+                      <button onClick={() => run(submitted, page + 1)} className="px-6 h-11 rounded-(--r-ctl) bg-s3 text-[12.5px] text-on/85 pressable">加载更多</button>
                     ) : <span className="text-[10.5px] text-dim">— 已经到底啦 —</span>}
                 </div>
               </>
@@ -185,7 +186,7 @@ export function RankPage({ onBack, wide }: { onBack: () => void; wide: boolean }
           <div className="flex bg-s3 rounded-(--r-ctl) p-1 mt-3">
             {RANK_TABS.map((t) => (
               <button key={t.k} onClick={() => setTab(t.k)}
-                className={`flex-1 h-8 rounded-(--r-ctl) text-[12px] font-semibold transition-all ${tab === t.k ? "tonal elev-1" : "text-mut"}`}>{t.label}</button>
+                className={`flex-1 h-10 rounded-(--r-ctl) text-[12.5px] font-semibold transition-all ${tab === t.k ? "tonal elev-1" : "text-mut"}`}>{t.label}</button>
             ))}
           </div>
         </div>
